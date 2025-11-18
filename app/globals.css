@@ -1,0 +1,359 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  font-family: "Inter", Arial, Helvetica, sans-serif;
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+}
+
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 0 0% 3.9%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 3.9%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 3.9%;
+    --primary: 0 0% 9%;
+    --primary-foreground: 0 0% 98%;
+    --secondary: 0 0% 96.1%;
+    --secondary-foreground: 0 0% 9%;
+    --muted: 0 0% 96.1%;
+    --muted-foreground: 0 0% 45.1%;
+    --accent: 0 0% 96.1%;
+    --accent-foreground: 0 0% 9%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 0 0% 89.8%;
+    --input: 0 0% 89.8%;
+    --ring: 0 0% 3.9%;
+    --chart-1: 12 76% 61%;
+    --chart-2: 173 58% 39%;
+    --chart-3: 197 37% 24%;
+    --chart-4: 43 74% 66%;
+    --chart-5: 27 87% 67%;
+    --radius: 0.5rem;
+    --sidebar-background: 0 0% 98%;
+    --sidebar-foreground: 240 5.3% 26.1%;
+    --sidebar-primary: 240 5.9% 10%;
+    --sidebar-primary-foreground: 0 0% 98%;
+    --sidebar-accent: 240 4.8% 95.9%;
+    --sidebar-accent-foreground: 240 5.9% 10%;
+    --sidebar-border: 220 13% 91%;
+    --sidebar-ring: 217.2 91.2% 59.8%;
+  }
+
+  .dark {
+    --background: 222 33% 16%;
+    --foreground: 226 70% 94%;
+    --card: 222 33% 20%;
+    --card-foreground: 226 70% 94%;
+    --popover: 222 33% 20%;
+    --popover-foreground: 226 70% 94%;
+    --primary: 217 91% 60%;
+    --primary-foreground: 226 70% 94%;
+    --secondary: 222 33% 24%;
+    --secondary-foreground: 226 70% 94%;
+    --muted: 222 33% 24%;
+    --muted-foreground: 226 30% 70%;
+    --accent: 222 33% 24%;
+    --accent-foreground: 226 70% 94%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 226 70% 94%;
+    --border: 222 33% 26%;
+    --input: 222 33% 24%;
+    --ring: 226 70% 94%;
+    --chart-1: 220 70% 50%;
+    --chart-2: 160 60% 45%;
+    --chart-3: 30 80% 55%;
+    --chart-4: 280 65% 60%;
+    --chart-5: 340 75% 55%;
+    --sidebar-background: 222 33% 12%;
+    --sidebar-foreground: 226 70% 94%;
+    --sidebar-primary: 217 91% 60%;
+    --sidebar-primary-foreground: 226 70% 94%;
+    --sidebar-accent: 222 33% 24%;
+    --sidebar-accent-foreground: 226 70% 94%;
+    --sidebar-border: 222 33% 26%;
+    --sidebar-ring: 217 91% 60%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+/* Theme-aware Gmelius-inspired colors */
+:root {
+  --gmelius-bg: #f8fafc;
+  --gmelius-card-bg: #ffffff;
+  --gmelius-border: #e2e8f0;
+  --gmelius-text-primary: #1e293b;
+  --gmelius-text-secondary: #64748b;
+  --gmelius-accent-blue: #3c7df7;
+  --gmelius-accent-green: #36b37e;
+  --gmelius-accent-purple: #9254de;
+}
+
+.dark {
+  --gmelius-bg: #1a1f36;
+  --gmelius-card-bg: #252b43;
+  --gmelius-border: #2d3452;
+  --gmelius-text-primary: #e6e8f0;
+  --gmelius-text-secondary: #a5adcb;
+}
+
+.bg-gmelius-bg {
+  background-color: var(--gmelius-bg);
+}
+
+.bg-gmelius-card-bg {
+  background-color: var(--gmelius-card-bg);
+}
+
+.bg-gmelius-accent-blue {
+  background-color: var(--gmelius-accent-blue);
+}
+
+.bg-gmelius-accent-green {
+  background-color: var(--gmelius-accent-green);
+}
+
+.bg-gmelius-accent-purple {
+  background-color: var(--gmelius-accent-purple);
+}
+
+.text-gmelius-text-primary {
+  color: var(--gmelius-text-primary);
+}
+
+.text-gmelius-text-secondary {
+  color: var(--gmelius-text-secondary);
+}
+
+.border-gmelius-border {
+  border-color: var(--gmelius-border);
+}
+
+.hover\:bg-gmelius-bg:hover {
+  background-color: var(--gmelius-bg);
+}
+
+.hover\:bg-gmelius-card-bg:hover {
+  background-color: var(--gmelius-card-bg);
+}
+
+.hover\:bg-gmelius-accent-blue\/90:hover {
+  background-color: color-mix(in srgb, var(--gmelius-accent-blue) 90%, transparent);
+}
+
+.hover\:bg-gmelius-accent-purple\/90:hover {
+  background-color: color-mix(in srgb, var(--gmelius-accent-purple) 90%, transparent);
+}
+
+.hover\:text-gmelius-text-primary:hover {
+  color: var(--gmelius-text-primary);
+}
+
+/* Smooth transitions for theme changes */
+.transition-theme {
+  transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+}
+
+/* Custom scrollbar for both themes */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: hsl(var(--muted));
+}
+
+::-webkit-scrollbar-thumb {
+  background: hsl(var(--border));
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--muted-foreground));
+}
+
+/* Animation for status changes */
+@keyframes statusChange {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.7;
+  }
+  50% {
+    transform: scale(1.05);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.status-change-animation {
+  animation: statusChange 0.3s ease-in-out;
+}
+
+/* Note indicator pulse animation */
+@keyframes notePulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(60, 125, 247, 0.4);
+  }
+  70% {
+    box-shadow: 0 0 0 6px rgba(60, 125, 247, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(60, 125, 247, 0);
+  }
+}
+
+.note-indicator {
+  animation: notePulse 2s infinite;
+}
+
+
+/* ✅ Custom fade-in animation */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fadeIn {
+  animation: fadeIn 0.5s ease-in-out forwards;
+}
+
+/* Email content wrapper styles - preserve original email formatting */
+.email-content-wrapper {
+  /* Don't reset all styles as it breaks everything */
+  display: block;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+}
+
+/* Ensure images are displayed properly */
+.email-content-wrapper img {
+  max-width: 100% !important;
+  height: auto !important;
+  display: inline-block !important;
+  border: none !important;
+  outline: none !important;
+  /* Ensure images load even if they have loading issues */
+  background-color: transparent !important;
+}
+
+/* Preserve original table formatting */
+.email-content-wrapper table {
+  border-collapse: collapse !important;
+  width: auto !important;
+}
+
+/* Preserve original text colors but ensure readability */
+.email-content-wrapper * {
+  /* Don't force color inheritance - let original colors show */
+}
+
+/* Ensure links are visible */
+.email-content-wrapper a {
+  color: hsl(var(--primary)) !important;
+  text-decoration: underline !important;
+}
+
+/* Preserve original font sizes and weights while ensuring readability */
+.email-content-wrapper p,
+.email-content-wrapper div,
+.email-content-wrapper span,
+.email-content-wrapper td,
+.email-content-wrapper th {
+  /* Let original styles show through */
+  font-family: inherit;
+}
+
+/* Ensure proper spacing */
+.email-content-wrapper p {
+  margin: 0.5em 0 !important;
+}
+
+/* Handle background colors for better readability */
+.email-content-wrapper [style*="background-color: white"],
+.email-content-wrapper [style*="background-color: #fff"],
+.email-content-wrapper [style*="background-color: #ffffff"],
+.email-content-wrapper [style*="background-color: rgb(255, 255, 255)"] {
+  background-color: transparent !important;
+}
+
+/* Ensure text is readable - theme aware */
+.email-content-wrapper [style*="color: #000"],
+.email-content-wrapper [style*="color: black"],
+.email-content-wrapper [style*="color: rgb(0, 0, 0)"] {
+  color: hsl(var(--foreground)) !important;
+}
+
+/* Handle white text that might be invisible */
+.email-content-wrapper [style*="color: #fff"],
+.email-content-wrapper [style*="color: white"],
+.email-content-wrapper [style*="color: rgb(255, 255, 255)"] {
+  color: hsl(var(--foreground)) !important;
+}
+
+/* Force light mode on login pages */
+.light-mode-forced {
+  color-scheme: light !important;
+}
+
+.light-mode-forced * {
+  color-scheme: light !important;
+}
+
+/* Ensure no dark mode styles are applied in light mode wrapper */
+.light-mode-forced .dark\:bg-gray-900,
+.light-mode-forced .dark\:text-white,
+.light-mode-forced .dark\:border-gray-700 {
+  background-color: inherit !important;
+  color: inherit !important;
+  border-color: inherit !important;
+}
+
+/* Force light theme colors on login pages */
+.light-mode-forced {
+  --background: 0 0% 100%;
+  --foreground: 222.2 84% 4.9%;
+  --card: 0 0% 100%;
+  --card-foreground: 222.2 84% 4.9%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 222.2 84% 4.9%;
+  --primary: 222.2 47.4% 11.2%;
+  --primary-foreground: 210 40% 98%;
+  --secondary: 210 40% 96%;
+  --secondary-foreground: 222.2 84% 4.9%;
+  --muted: 210 40% 96%;
+  --muted-foreground: 215.4 16.3% 46.9%;
+  --accent: 210 40% 96%;
+  --accent-foreground: 222.2 84% 4.9%;
+  --destructive: 0 84.2% 60.2%;
+  --destructive-foreground: 210 40% 98%;
+  --border: 214.3 31.8% 91.4%;
+  --input: 214.3 31.8% 91.4%;
+  --ring: 222.2 84% 4.9%;
+  --radius: 0.5rem;
+}

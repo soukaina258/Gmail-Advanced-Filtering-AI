@@ -1,0 +1,631 @@
+generator client {
+  provider      = "prisma-client-js"
+  output        = "../lib/generated/prisma"
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Email {
+  id               String            @id
+  gmailMessageId   String?           @unique
+  threadId         String
+  subject          String
+  sender           String
+  date             DateTime
+  preview          String
+  read             Boolean           @default(false)
+  archived         Boolean           @default(false)
+  trash            Boolean           @default(false)
+  body             String
+  priority         String            @default("normal")
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  handledAt        DateTime?
+  isHandled        Boolean           @default(false)
+  reason           String?
+  status           String?
+  notes            Json[]
+  userEmail        String
+  categoryId       String?
+  to               String?
+  transferred      Boolean           @default(false)
+  transferredAt    DateTime?
+  emailAddressId   String?
+  headers          String? // Add headers field to store email headers
+  attachments      Attachment[]
+  category         Category?         @relation(fields: [categoryId], references: [id])
+  emailAddress     EmailAddress?     @relation("EmailToEmailAddress", fields: [emailAddressId], references: [id])
+  user             User              @relation(fields: [userEmail], references: [email])
+  actions          EmailAction[]
+  replies          EmailReply[]
+  // Auto Response Relations
+  autoResponseLogs AutoResponseLog[]
+  // Draft Suggestion Relation
+  draftSuggestion  DraftSuggestion?
+
+  // Parent-Child Email Relationships
+  parentId          String? // ID of the parent email if this is a child
+  parent            Email?  @relation("EmailParentChild", fields: [parentId], references: [id])
+  children          Email[] @relation("EmailParentChild")
+  originalRecipient String? // The original recipient email address (child account)
+  deliveredToParent String? // The parent email address that received the forwarded message
+
+  @@index([threadId])
+  @@index([categoryId])
+  @@index([priority])
+  @@index([userEmail, trash, date])
+  @@index([userEmail, sender, trash])
+  @@index([userEmail, trash, status])
+  @@index([date])
+  @@index([emailAddressId])
+  @@index([parentId])
+}
+
+model Category {
+  id                    String   @id @default(cuid())
+  name                  String
+  description           String?
+  icon                  String?
+  color                 String
+  bgColor               String
+  borderColor           String
+  isDefault             Boolean  @default(false)
+  protected             Boolean  @default(false)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+  userEmail             String
+  tags                  String[]
+  // Auto-response settings
+  enableAutoResponse    Boolean  @default(false)
+  enableDraftSuggestion Boolean  @default(false)
+  user                  User     @relation(fields: [userEmail], references: [email])
+  emails                Email[]
+
+  @@unique([name, userEmail])
+  @@index([userEmail])
+}
+
+model User {
+  id             String     @id @default(cuid())
+  email          String     @unique
+  name           String?
+  historyId      String? // Gmail history ID for sync tracking
+  accessToken    String? // Encrypted OAuth access token for cron jobs
+  refreshToken   String? // Encrypted OAuth refresh token for cron jobs
+  tokenExpiresAt DateTime? // When the access token expires
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+  signature      String?
+  categories     Category[]
+  emails         Email[]
+}
+
+model Admin {
+  id                    String                 @id @default(cuid())
+  email                 String                 @unique
+  name                  String
+  password              String
+  createdAt             DateTime               @default(now())
+  updatedAt             DateTime               @updatedAt
+  replyTemplates        ReplyTemplate[]
+  // Auto Response Relations
+  autoResponseRules     AutoResponseRule[]
+  autoResponseTemplates AutoResponseTemplate[]
+  autoResponseConfig    AutoResponseConfig?
+}
+
+model EmailAddress {
+  id          String             @id @default(cuid())
+  email       String             @unique
+  name        String
+  description String?
+  isActive    Boolean            @default(true)
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+  agents      AgentEmailAccess[]
+  statistics  AgentStatistics[]
+  emails      Email[]            @relation("EmailToEmailAddress")
+  teams       TeamEmailAccess[]
+
+  // Parent-Child Email Address Relationships
+  parentId String? // ID of the parent email address if this is a child
+  parent   EmailAddress?  @relation("EmailAddressParentChild", fields: [parentId], references: [id])
+  children EmailAddress[] @relation("EmailAddressParentChild")
+
+  @@index([email])
+  @@index([isActive])
+  @@index([parentId])
+}
+
+model AgentEmailAccess {
+  id             String       @id @default(cuid())
+  agentId        String
+  emailAddressId String
+  canRead        Boolean      @default(true)
+  canWrite       Boolean      @default(true)
+  canManage      Boolean      @default(false)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  agent          Agent        @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  emailAddress   EmailAddress @relation(fields: [emailAddressId], references: [id], onDelete: Cascade)
+
+  @@unique([agentId, emailAddressId])
+  @@index([agentId])
+  @@index([emailAddressId])
+}
+
+model Agent {
+  id                 String    @id @default(cuid())
+  username           String    @unique
+  email              String?
+  name               String
+  initials           String?
+  password           String
+  isActive           Boolean   @default(true)
+  mustChangePassword Boolean   @default(true)
+  lastLoginAt        DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  // Agent permissions
+  canCreateTemplates Boolean @default(false) // Can create email templates
+  canAddCategories   Boolean @default(false) // Can add new email categories
+  canAddSignature    Boolean @default(false) // Can add/edit email signature
+
+  emailAccess     AgentEmailAccess[]
+  agentStatistics AgentStatistics[]
+  emailActions    EmailAction[]
+  emailPresence   EmailPresence[]
+  teamMembers     TeamMember[]
+
+  @@index([username])
+  @@index([isActive])
+}
+
+model Team {
+  id          String            @id @default(cuid())
+  name        String            @unique
+  description String?
+  color       String?
+  isActive    Boolean           @default(true)
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  emailAccess TeamEmailAccess[]
+  members     TeamMember[]
+
+  @@index([name])
+  @@index([isActive])
+}
+
+model TeamMember {
+  id        String   @id @default(cuid())
+  teamId    String
+  agentId   String
+  role      String   @default("member")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  agent     Agent    @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  team      Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@unique([teamId, agentId])
+  @@index([teamId])
+  @@index([agentId])
+}
+
+model TeamEmailAccess {
+  id             String       @id @default(cuid())
+  teamId         String
+  emailAddressId String
+  canRead        Boolean      @default(true)
+  canWrite       Boolean      @default(true)
+  canManage      Boolean      @default(false)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  emailAddress   EmailAddress @relation(fields: [emailAddressId], references: [id], onDelete: Cascade)
+  team           Team         @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@unique([teamId, emailAddressId])
+  @@index([teamId])
+  @@index([emailAddressId])
+}
+
+model EmailAction {
+  id        String   @id @default(cuid())
+  emailId   String
+  agentId   String
+  action    String
+  details   Json?
+  createdAt DateTime @default(now())
+  agent     Agent    @relation(fields: [agentId], references: [id])
+  email     Email    @relation(fields: [emailId], references: [id])
+
+  @@index([emailId])
+  @@index([agentId])
+  @@index([action])
+  @@index([createdAt])
+}
+
+model AgentStatistics {
+  id                  String        @id @default(cuid())
+  agentId             String
+  emailAddressId      String?
+  date                DateTime      @db.Date
+  emailsHandled       Int           @default(0)
+  emailsReplied       Int           @default(0)
+  emailsCategorized   Int           @default(0)
+  emailsTransferred   Int           @default(0)
+  averageResponseTime Float?
+  totalWorkingTime    Float?
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+  agent               Agent         @relation(fields: [agentId], references: [id])
+  emailAddress        EmailAddress? @relation(fields: [emailAddressId], references: [id])
+
+  @@unique([agentId, date], name: "agentId_date")
+  @@index([agentId, emailAddressId, date])
+  @@index([agentId])
+  @@index([emailAddressId])
+  @@index([date])
+}
+
+model EmailReply {
+  id          String   @id @default(cuid())
+  emailId     String
+  body        String
+  createdAt   DateTime @default(now())
+  attachments Json?
+  cc          String?
+  email       Email    @relation(fields: [emailId], references: [id])
+}
+
+model Attachment {
+  id           String   @id @default(cuid())
+  emailId      String
+  filename     String
+  mimeType     String
+  size         Int
+  driveId      String?
+  attachmentId String
+  data         Bytes?
+  createdAt    DateTime @default(now())
+  email        Email    @relation(fields: [emailId], references: [id])
+}
+
+model ProcessingJob {
+  id                  String    @id @default(cuid())
+  emailId             String
+  userEmail           String
+  subject             String
+  sender              String
+  body                String
+  priority            Int       @default(1)
+  status              String    @default("queued")
+  type                String    @default("normal")
+  targetCategory      String?
+  targetTags          String[]
+  attempts            Int       @default(0)
+  maxAttempts         Int       @default(3)
+  lastError           String?
+  processingStartedAt DateTime?
+  completedAt         DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime
+
+  @@index([status, priority, createdAt])
+  @@index([emailId])
+  @@index([processingStartedAt])
+  @@index([userEmail, status])
+}
+
+model EmailPresence {
+  id        String   @id @default(cuid())
+  emailId   String
+  agentId   String
+  agentName String
+  initials  String
+  joinedAt  DateTime @default(now())
+  lastSeen  DateTime @default(now())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  agent     Agent    @relation(fields: [agentId], references: [id], onDelete: Cascade)
+
+  @@unique([emailId, agentId])
+  @@index([emailId])
+  @@index([agentId])
+  @@index([lastSeen])
+}
+
+model ProcessingSession {
+  id             String    @id
+  userEmail      String
+  categoryId     String
+  categoryName   String
+  categoryTags   String[]
+  status         String    @default("active")
+  currentOffset  Int       @default(0)
+  batchSize      Int       @default(15)
+  totalProcessed Int       @default(0)
+  totalFound     Int?
+  lastBatchSize  Int       @default(0)
+  errorCount     Int       @default(0)
+  lastError      String?
+  resumeAfter    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime
+  completedAt    DateTime?
+
+  @@index([status, updatedAt])
+  @@index([status, userEmail])
+  @@index([userEmail, categoryId])
+}
+
+model ReplyTemplate {
+  id                String   @id @default(cuid())
+  title             String
+  content           String   @db.Text
+  category          String? // Optional category for organization
+  contextGuidelines String?  @db.Text // Guidelines for AI to follow when using this template
+  isActive          Boolean  @default(true)
+  priority          Int      @default(0) // Higher priority templates are used first
+  tags              String[] // Tags for better organization and matching
+  adminId           String
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  admin             Admin    @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([adminId])
+  @@index([category])
+  @@index([isActive, priority])
+  @@index([tags])
+}
+
+// AI Auto Response System Models
+model AutoResponseRule {
+  id          String               @id @default(cuid())
+  name        String
+  description String?
+  ruleType    AutoResponseRuleType
+  isActive    Boolean              @default(true)
+  priority    Int                  @default(0) // Higher numbers = higher priority
+  adminId     String
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+
+  // Rule conditions
+  conditions AutoResponseCondition[]
+  // Template to use when rule matches
+  templateId String?
+  template   AutoResponseTemplate?   @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  // Workflow actions
+  actions    AutoResponseAction[]
+  // Analytics
+  logs       AutoResponseLog[]
+
+  admin Admin @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([adminId])
+  @@index([isActive, priority])
+  @@index([ruleType])
+}
+
+model AutoResponseCondition {
+  id        String                @id @default(cuid())
+  ruleId    String
+  fieldType AutoResponseFieldType // subject, body, sender, senderDomain, time, etc.
+  operator  AutoResponseOperator // contains, equals, startsWith, endsWith, regex, etc.
+  value     String // the value to match against
+  isNegated Boolean               @default(false) // for NOT conditions
+  createdAt DateTime              @default(now())
+
+  rule AutoResponseRule @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+
+  @@index([ruleId])
+  @@index([fieldType])
+}
+
+model AutoResponseTemplate {
+  id           String           @id @default(cuid())
+  title        String
+  content      String           @db.Text
+  tone         AutoResponseTone @default(PROFESSIONAL)
+  language     String           @default("en")
+  category     String?
+  placeholders String[] // {senderName}, {companyName}, etc.
+  isActive     Boolean          @default(true)
+  priority     Int              @default(0)
+  adminId      String
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  // Relations
+  rules           AutoResponseRule[]
+  logs            AutoResponseLog[]
+  admin           Admin                @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  // Fallback template relation (opposite side)
+  fallbackConfigs AutoResponseConfig[] @relation("FallbackTemplate")
+
+  @@index([adminId])
+  @@index([isActive, priority])
+  @@index([category])
+  @@index([tone])
+}
+
+model AutoResponseAction {
+  id         String                 @id @default(cuid())
+  ruleId     String
+  actionType AutoResponseActionType
+  parameters Json? // Store action-specific parameters
+  order      Int                    @default(0) // Execution order
+  createdAt  DateTime               @default(now())
+
+  rule AutoResponseRule @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+
+  @@index([ruleId, order])
+}
+
+model AutoResponseConfig {
+  id                    String           @id @default(cuid())
+  adminId               String           @unique
+  // AI Configuration
+  aiConfidenceThreshold Float            @default(0.8)
+  aiTonePreference      AutoResponseTone @default(PROFESSIONAL)
+  aiMaxWordCount        Int              @default(200)
+  aiLanguageDetection   Boolean          @default(true)
+  // Fallback Behavior
+  fallbackBehavior      FallbackBehavior @default(DEFAULT_MESSAGE)
+  fallbackTemplateId    String?
+  fallbackForwardTo     String? // Email address to forward to
+  // Processing Options
+  enableAutoResponse    Boolean          @default(false)
+  enableAISuggestions   Boolean          @default(true)
+  processingDelay       Int              @default(0) // Delay in minutes before auto-response
+  // Business Hours
+  businessHoursOnly     Boolean          @default(false)
+  businessStartHour     Int              @default(9)
+  businessEndHour       Int              @default(17)
+  businessDays          String[]         @default(["monday", "tuesday", "wednesday", "thursday", "friday"])
+  timeZone              String           @default("UTC")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  admin            Admin                 @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  fallbackTemplate AutoResponseTemplate? @relation("FallbackTemplate", fields: [fallbackTemplateId], references: [id], onDelete: SetNull)
+
+  @@index([adminId])
+}
+
+model AutoResponseLog {
+  id              String             @id @default(cuid())
+  emailId         String
+  ruleId          String?
+  templateId      String?
+  status          AutoResponseStatus
+  triggerReason   String? // Why this auto-response was triggered
+  aiConfidence    Float?
+  responseContent String?            @db.Text
+  errorMessage    String?            @db.Text
+  processingTime  Int? // Time in milliseconds
+
+  createdAt DateTime @default(now())
+
+  // Relations
+  email    Email                 @relation(fields: [emailId], references: [id], onDelete: Cascade)
+  rule     AutoResponseRule?     @relation(fields: [ruleId], references: [id], onDelete: SetNull)
+  template AutoResponseTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+
+  @@index([emailId])
+  @@index([ruleId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+// Enums for Auto Response System
+enum AutoResponseRuleType {
+  KEYWORD_BASED
+  SUBJECT_FILTER
+  SENDER_FILTER
+  TIME_BASED
+  PRIORITY_BASED
+  CUSTOM
+}
+
+enum AutoResponseFieldType {
+  SUBJECT
+  BODY
+  SENDER
+  SENDER_DOMAIN
+  RECIPIENT
+  TIME_OF_DAY
+  DAY_OF_WEEK
+  CATEGORY
+  PRIORITY
+  ATTACHMENT_COUNT
+  EMAIL_LENGTH
+}
+
+enum AutoResponseOperator {
+  CONTAINS
+  NOT_CONTAINS
+  EQUALS
+  NOT_EQUALS
+  STARTS_WITH
+  ENDS_WITH
+  REGEX_MATCH
+  GREATER_THAN
+  LESS_THAN
+  IN_LIST
+  NOT_IN_LIST
+}
+
+enum AutoResponseTone {
+  FORMAL
+  PROFESSIONAL
+  CASUAL
+  FRIENDLY
+  EMPATHETIC
+  NEUTRAL
+}
+
+enum AutoResponseActionType {
+  SEND_TEMPLATE
+  FORWARD_EMAIL
+  MARK_AS_READ
+  MARK_AS_RESOLVED
+  ADD_TO_CRM
+  ASSIGN_TO_AGENT
+  ADD_TAG
+  SET_PRIORITY
+  SCHEDULE_FOLLOWUP
+}
+
+enum FallbackBehavior {
+  DEFAULT_MESSAGE
+  FORWARD_TO_HUMAN
+  AI_GENERATE
+  NO_RESPONSE
+}
+
+enum AutoResponseStatus {
+  TRIGGERED
+  SENT
+  FAILED
+  SKIPPED
+  PENDING
+  CANCELLED
+}
+
+model AIRequest {
+  id          String    @id @default(cuid())
+  clientId    String
+  type        String // 'chat', 'embedding', 'completion'
+  payload     Json
+  status      String    @default("queued") // 'queued', 'processing', 'completed', 'failed'
+  result      Json?
+  error       String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  processedAt DateTime?
+
+  @@index([status])
+  @@index([clientId])
+  @@index([type])
+  @@index([createdAt])
+}
+
+model DraftSuggestion {
+  id           String   @id @default(cuid())
+  emailId      String   @unique
+  content      String   @db.Text
+  categoryName String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  email        Email    @relation(fields: [emailId], references: [id], onDelete: Cascade)
+
+  @@index([emailId])
+  @@index([createdAt])
+}

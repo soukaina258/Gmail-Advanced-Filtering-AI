@@ -1,0 +1,40 @@
+{
+  "crons": [
+    {
+      "path": "/api/emails/continue-processing",
+      "schedule": "* * * * *"
+    },
+    {
+      "path": "/api/poll-gmail",
+      "schedule": "*/2 * * * *"
+    },
+    {
+      "path": "/api/auto-response/process-new-emails",
+      "schedule": "*/5 * * * *"
+    },
+    {
+      "path": "/api/process-async-tasks",
+      "schedule": "* * * * *"
+    }
+  ],
+  "functions": {
+    "app/api/emails/process-queue/route.ts": {
+      "maxDuration": 60
+    },
+    "app/api/emails/continue-processing/route.ts": {
+      "maxDuration": 10
+    },
+    "app/api/poll-gmail/route.ts": {
+      "maxDuration": 30
+    },
+    "app/api/auto-response/process-new-emails/route.ts": {
+      "maxDuration": 60
+    },
+    "app/api/auto-response/test-ai-responder/route.ts": {
+      "maxDuration": 30
+    },
+    "app/api/process-async-tasks/route.ts": {
+      "maxDuration": 30
+    }
+  }
+}
